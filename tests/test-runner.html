@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src 'self';"
+    />
+    <title>Test Runner - Simulador de Mashups Conspiranoicos</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 1.5rem; }
+      .pass { color: #4ade80; }
+      .fail { color: #f87171; }
+      .metric { color: #93c5fd; font-size: 0.9rem; margin-top: 0.5rem; }
+      iframe { width: 100%; height: 420px; border: 1px solid #444; border-radius: 8px; margin-top: 1rem; background: #0f1115; }
+    </style>
+  </head>
+  <body>
+    <h1>Suite de Pruebas en Navegador (Zero-Node)</h1>
+    <ul id="results"></ul>
+    <p id="perf-summary" class="metric"></p>
+    <iframe id="e2e-frame" src="../index.html" title="Sandbox E2E"></iframe>
+
+    <script type="module">
+      import { CryptoDeck, secureRandomInt } from '../src/crypto-deck.js';
+      import { clampBpmRange, sanitizePlainText } from '../src/sanitizer.js';
+      import { MashupModel } from '../src/model.js';
+
+      const out = document.getElementById('results');
+      const perfSummary = document.getElementById('perf-summary');
+
+      function assert(name, condition, detail) {
+        const li = document.createElement('li');
+        li.className = condition ? 'pass' : 'fail';
+        const suffix = detail ? ' (' + detail + ')' : '';
+        li.textContent = (condition ? 'PASS' : 'FAIL') + ': ' + name + suffix;
+        out.appendChild(li);
+      }
+
+      const deck = new CryptoDeck(['A', 'B', 'C']);
+      const drawn = [deck.draw(), deck.draw(), deck.draw()];
+      assert('CryptoDeck agota ciclo sin duplicados', new Set(drawn).size === 3);
+      assert('secureRandomInt respeta rango', secureRandomInt(5) >= 0 && secureRandomInt(5) < 5);
+
+      const buckets = 6;
+      const samples = 6000;
+      const expected = samples / buckets;
+      const counts = new Array(buckets).fill(0);
+      for (let i = 0; i < samples; i += 1) {
+        counts[secureRandomInt(buckets)] += 1;
+      }
+      let chiSquare = 0;
+      for (let i = 0; i < counts.length; i += 1) {
+        const diff = counts[i] - expected;
+        chiSquare += (diff * diff) / expected;
+      }
+      const maxRelDev = Math.max.apply(
+        null,
+        counts.map(function (c) { return Math.abs(c - expected) / expected; })
+      );
+      assert(
+        'Distribución uniforme de secureRandomInt',
+        chiSquare < 20.515 && maxRelDev < 0.12,
+        'chi2=' + chiSquare.toFixed(2) + ', maxDev=' + (maxRelDev * 100).toFixed(2) + '%'
+      );
+
+      const xssPayload = '<img src=x onerror="alert(1)"><' + 'script>window.pwn=1</' + 'script>Spy';
+      const clean = sanitizePlainText(xssPayload, 40);
+      assert('Sanitiza etiquetas XSS', !clean.includes('<') && !window.pwn);
+
+      const range = clampBpmRange(999, -50);
+      assert('clampBpmRange corrige extremos', range.minBpm === 40 && range.maxBpm === 320);
+
+      const model = new MashupModel();
+      const first = model.generate({ mode: 'technical', minBpm: 120, maxBpm: 140 });
+      const second = model.generate({ mode: 'technical', minBpm: 120, maxBpm: 140, locks: { genre: true } });
+      assert('Lock respeta subgénero', first.current.genre === second.current.genre);
+
+      const stressModel = new MashupModel(null, 50);
+      const iterations = 1000;
+      const startMs = performance.now();
+      let allHavePitch = true;
+      for (let i = 0; i < iterations; i += 1) {
+        const result = stressModel.generate({
+          mode: i % 2 === 0 ? 'chaos' : 'nocturnal',
+          minBpm: 80,
+          maxBpm: 220
+        });
+        if (!result.current || typeof result.current.pitch !== 'string') {
+          allHavePitch = false;
+          break;
+        }
+      }
+      const elapsedMs = performance.now() - startMs;
+      perfSummary.textContent = 'Estrés (1.000 gen): ' + elapsedMs.toFixed(2) + ' ms total';
+      assert('Estrés 1.000 generaciones', allHavePitch && elapsedMs < 2000, elapsedMs.toFixed(2) + ' ms');
+
+      const frame = document.getElementById('e2e-frame');
+      frame.addEventListener('load', async function () {
+        const doc = frame.contentDocument;
+        const cspMeta = doc.querySelector('meta[http-equiv="Content-Security-Policy"]');
+        const cspContent = cspMeta ? cspMeta.getAttribute('content') || '' : '';
+        assert('Iframe expone CSP default-src self', cspMeta !== null && cspContent.includes("default-src 'self'"), cspContent || 'ausente');
+
+        let viewAuditOk = true;
+        let viewAuditDetail = 'omitido en file://';
+        if (window.location.protocol.startsWith('http')) {
+          const resp = await fetch('../src/view.js', { cache: 'no-store' });
+          const source = await resp.text();
+          const forbidden = /\b(innerHTML|outerHTML|insertAdjacentHTML|eval)\b|new\s+Function\s*\(/;
+          viewAuditOk = resp.ok && !forbidden.test(source);
+          viewAuditDetail = viewAuditOk ? 'sin sinks HTML ni eval' : 'sink prohibido detectado';
+        }
+        assert('view.js sin innerHTML ni eval', viewAuditOk, viewAuditDetail);
+
+        const payload = '<img src=x onerror=alert(1)>Búhos';
+        doc.getElementById('custom-subject').value = payload;
+        doc.getElementById('add-custom-btn').click();
+        doc.getElementById('generate-btn').click();
+
+        const pitchEl = doc.getElementById('pitch-output');
+        const historyEl = doc.getElementById('history-list');
+        const badNodes =
+          pitchEl.querySelectorAll('img,script,svg,iframe').length +
+          historyEl.querySelectorAll('img,script,svg,iframe').length;
+        assert('DOM sin nodos HTML inyectados', badNodes === 0 && !pitchEl.textContent.includes('<img'), 'nodos=' + badNodes);
+      });
+    </script>
+  </body>
+</html>

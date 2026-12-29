@@ -1,0 +1,23 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs y temporales
+*.log
+tmp/
+coverage/
+.cache/
+
+# Secretos y claves (defensa OWASP)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Opcional (solo si en algún momento corres linters locales)
+node_modules/

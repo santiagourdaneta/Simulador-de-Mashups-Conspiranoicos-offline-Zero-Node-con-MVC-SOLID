@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Simulador offline Zero-Node de mashups conspiranoicos con Fisher-Yates criptográfico, MVC y suite de pruebas en navegador."
+    />
+    <title>Simulador de Mashups Conspiranoicos</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>Simulador de Mashups Conspiranoicos</h1>
+        <p class="subtitle">
+          100% offline · Zero-Node · MVC sin recarga · <code>crypto.getRandomValues()</code>
+        </p>
+      </header>
+
+      <section class="panel" aria-label="Controles del simulador">
+        <div class="grid">
+          <label class="field">
+            <span>Modo de intensidad (Strategy)</span>
+            <select id="mode-select">
+              <option value="chaos">Caos Total</option>
+              <option value="technical">Técnico / Prog</option>
+              <option value="nocturnal">Nocturno / Oscuro</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>BPM mínimo</span>
+            <input id="min-bpm" type="number" min="40" max="320" value="90" />
+          </label>
+
+          <label class="field">
+            <span>BPM máximo</span>
+            <input id="max-bpm" type="number" min="40" max="320" value="210" />
+          </label>
+        </div>
+
+        <fieldset class="locks">
+          <legend>Fijar piezas (Locks)</legend>
+          <label><input type="checkbox" id="lock-subject" /> Sujeto</label>
+          <label><input type="checkbox" id="lock-place" /> Lugar</label>
+          <label><input type="checkbox" id="lock-theory" /> Teoría</label>
+          <label><input type="checkbox" id="lock-genre" /> Subgénero</label>
+          <label><input type="checkbox" id="lock-tuning" /> Afinación</label>
+          <label><input type="checkbox" id="lock-theme" /> Temática</label>
+        </fieldset>
+
+        <fieldset class="custom-template">
+          <legend>Plantilla personalizada segura (opcional)</legend>
+          <div class="grid">
+            <label class="field">
+              <span>Sujeto extra</span>
+              <input id="custom-subject" type="text" maxlength="60" placeholder="Ej. Archivistas del faro" />
+            </label>
+            <label class="field">
+              <span>Teoría extra</span>
+              <input id="custom-theory" type="text" maxlength="80" placeholder="Ej. transmiten señales en 7/8" />
+            </label>
+          </div>
+          <button type="button" id="add-custom-btn" class="secondary">Añadir a mazos</button>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" id="generate-btn" class="primary">Generar Mashup</button>
+          <button type="button" id="reset-btn" class="ghost">Reiniciar mazos</button>
+        </div>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <h2>Concepto Actual</h2>
+        <p id="pitch-output" class="pitch"></p>
+        <dl id="meta-output" class="meta"></dl>
+        <p id="status-output" class="status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Historial reciente (sin duplicados)</h2>
+        <ul id="history-list" class="history"></ul>
+      </section>
+    </main>
+
+    <script type="module" src="./src/controller.js"></script>
+  </body>
+</html>
