@@ -67,6 +67,12 @@
       const xssPayload = '<img src=x onerror="alert(1)"><' + 'script>window.pwn=1</' + 'script>Spy';
       const clean = sanitizePlainText(xssPayload, 40);
       assert('Sanitiza etiquetas XSS', !clean.includes('<') && !window.pwn);
+      const nestedPayload = '<scr<script>ipt>window.pwn=1</' + 'scr</' + 'script>ipt> onload=alert(1)';
+      const nestedClean = sanitizePlainText(nestedPayload, 80);
+      assert(
+        'No reaparece sanitización multi-caracter',
+        !nestedClean.includes('<') && !/\bon[a-z]+\s*=/.test(nestedClean)
+      );
 
       const range = clampBpmRange(999, -50);
       assert('clampBpmRange corrige extremos', range.minBpm === 40 && range.maxBpm === 320);
