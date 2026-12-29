@@ -2,6 +2,16 @@ const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/g;
 const DANGEROUS_TAG_REGEX = /<\s*\/?\s*(script|iframe|object|embed|svg|math|style)\b[^>]*>/gi;
 const EVENT_HANDLER_REGEX = /\bon[a-z]+\s*=/gi;
 
+function replaceUntilStable(input, regex) {
+  let previous;
+  let cleaned = input;
+  do {
+    previous = cleaned;
+    cleaned = cleaned.replace(regex, '');
+  } while (cleaned !== previous);
+  return cleaned;
+}
+
 /**
  * Sanea texto libre para uso seguro en nodos DOM textContent (sin HTML ni control chars).
  */
@@ -9,10 +19,9 @@ export function sanitizePlainText(input, maxLength = 80) {
   if (typeof input !== 'string') {
     return '';
   }
-  const cleaned = input
-    .replace(CONTROL_CHARS_REGEX, ' ')
-    .replace(DANGEROUS_TAG_REGEX, '')
-    .replace(EVENT_HANDLER_REGEX, '')
+  const normalized = input.replace(CONTROL_CHARS_REGEX, ' ');
+  const withoutDangerousTags = replaceUntilStable(normalized, DANGEROUS_TAG_REGEX);
+  const cleaned = replaceUntilStable(withoutDangerousTags, EVENT_HANDLER_REGEX)
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
